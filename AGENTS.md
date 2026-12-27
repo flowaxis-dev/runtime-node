@@ -1,3 +1,3 @@
 # Engineering instructions
 
-Read roadmap.md and docs/progress.md. Keep the Node.js preview offline and use disposable test runners without credentials. Keep examples synthetic. Use development branches and PRs into release/X.Y.Z. Preserve the read-only review and merge checks. Update verification evidence with every change. Publication and administration require separate approval.
+Read roadmap.md and docs/progress.md. Keep the Node.js preview offline and use disposable test runners without credentials. Keep examples synthetic. Use development branches and PRs into release/X.Y.Z. Preserve the read-only review and merge checks. Update verification evidence with every change. Publication and administration require separate approval. Keep `tools/package_site.py` on the standard library. It never runs install scripts and accepts only hashed packages of the public registry. The rule for file names is the same in `cloud-aws` and `iac-opentofu`: change the three together.
