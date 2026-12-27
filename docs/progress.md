@@ -15,3 +15,7 @@ The Core reusable workflows in this repository are pinned to the commit of v2.1.
 ## 2026-12-27 · Static sites
 
 `tools/package_site.py` tests and builds a site with dependencies from `package-lock.json` and packs it as a reproducible ZIP. Verified with unit tests and with real npm against the public registry, on Node.js 22 locally: two builds of the example gave the same bytes, install scripts did not run, and a wrong hash stopped the install. The pull request check runs the same on Node.js 24.24.0. No Angular application was built with it yet.
+
+## 2026-12-27 · Variables of the build
+
+`package_site.py` takes `--build-env`, a JSON object with names `PUBLIC_*`, and gives it to `npm run build` only. Without it nothing changes. Unit tests and real npm against the public registry pass locally on Node.js 22: the build saw the variable, `npm run test` did not, and two values gave two digests. Not used by a real site yet.
