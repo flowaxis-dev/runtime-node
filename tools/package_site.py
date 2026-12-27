@@ -24,6 +24,8 @@ SEGMENT = r"[A-Za-z0-9_~@-][A-Za-z0-9._~@-]*"
 NAME = re.compile(rf"(?:\.well-known/)?{SEGMENT}(?:/{SEGMENT})*")
 # No token of the runner reaches npm. The proxy and its certificate are for runners inside a company network.
 KEEP = ("PATH", "CHROME_BIN", "LANG", "HTTPS_PROXY", "NO_PROXY", "NODE_EXTRA_CA_CERTS")
+# Variables of one environment for the build. The same rule as build-env in the pipeline-v2 contract of core.
+PUBLIC = re.compile(r"PUBLIC_[A-Z0-9_]{1,57}")
 MAX_FILES, MAX_BYTES = 5000, 250 * 1024 ** 2
 
 
@@ -72,8 +74,20 @@ def environment(home):
             "npm_config_cache": str(home / "npm"), "npm_config_update_notifier": "false"}
 
 
-def npm(app, home, *arguments, seconds=600):
-    if subprocess.run(["npm", *arguments], cwd=app, env=environment(home), stdin=subprocess.DEVNULL, timeout=seconds).returncode:
+def public(text):
+    """Read the variables that pipeline.yaml lists for the build. They end up in the files of the site."""
+    try:
+        values = json.loads(text)
+    except ValueError:
+        values = None
+    if not isinstance(values, dict) or len(values) > 20 or not all(
+            PUBLIC.fullmatch(name) and isinstance(value, str) and 0 < len(value) <= 1024 and value.isprintable() for name, value in values.items()):
+        raise ValueError("the build variables need a JSON object with up to 20 names PUBLIC_* and text of up to 1024 characters")
+    return values
+
+
+def npm(app, home, *arguments, seconds=600, extra=None):
+    if subprocess.run(["npm", *arguments], cwd=app, env={**environment(home), **(extra or {})}, stdin=subprocess.DEVNULL, timeout=seconds).returncode:
         raise ValueError(f"npm {' '.join(arguments[:2])} failed")
 
 
@@ -123,12 +137,12 @@ def directory(app, name):
     return app / name
 
 
-def build(source, name):
+def build(source, name, extra=None):
     with tempfile.TemporaryDirectory() as folder:
         app, home = install(source, Path(folder).resolve())
         if directory(app, name).exists():
             raise ValueError("the output directory must not be committed")
-        npm(app, home, "run", "build")
+        npm(app, home, "run", "build", extra=extra)
         return pack(directory(app, name))
 
 
@@ -142,16 +156,18 @@ def main(arguments=None):
     parser.add_argument("app", type=Path)
     parser.add_argument("zip", type=Path, nargs="?", help="where to write the ZIP, not needed for --stage test")
     parser.add_argument("--output", help="directory that the build creates, relative to the application")
+    parser.add_argument("--build-env", default="{}", help="JSON object with variables PUBLIC_* for npm run build, and only for it")
     parser.add_argument("--stage", choices=["all", "build", "test"], default="all")
     args = parser.parse_args(arguments)
     if args.stage != "test" and not (args.zip and args.output):
         parser.error("the build needs a ZIP and --output")
+    extra = public(args.build_env)
     check_app(args.app, args.stage)
     if args.stage != "build":
         test(args.app)
     if args.stage != "test":
         with args.zip.open("xb") as stream:
-            stream.write(build(args.app, args.output))
+            stream.write(build(args.app, args.output, extra))
 
 
 if __name__ == "__main__":

@@ -6,3 +6,4 @@
 
 - Release flow in use: pull requests and tags are created by Core `flow.yml`.
 - In review — Static sites from a lockfile. Next: build the first Angular application with it.
+- In review — Variables `PUBLIC_*` for the build. Next: tag `v0.3.0`, which `cloud-aws` `v7.2.0` and Core `v2.5.0` pin by commit.
