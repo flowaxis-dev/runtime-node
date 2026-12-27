@@ -11,3 +11,7 @@ The Core reusable workflows in this repository are pinned to the commit of v2.1.
 ## 2026-12-26 · Release flow
 
 `release-flow.yml` calls the flow of Core `v2.1.0`: it opens the pull requests from a change to `release/X.Y.Z` and from there to `main`, and the merge into `main` creates the tag. People only merge. The first tag of the flow in this repository is `v0.1.0`. No library code changed.
+
+## 2026-12-27 · Static sites
+
+`tools/package_site.py` tests and builds a site with dependencies from `package-lock.json` and packs it as a reproducible ZIP. Verified with unit tests and with real npm against the public registry, on Node.js 22 locally: two builds of the example gave the same bytes, install scripts did not run, and a wrong hash stopped the install. The pull request check runs the same on Node.js 24.24.0. No Angular application was built with it yet.

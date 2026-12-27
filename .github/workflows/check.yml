@@ -22,6 +22,8 @@ jobs:
         env:
           DIGEST: ${{ steps.adapter.outputs.sha256 }}
         run: '[[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]'
+      - name: Static site packager with real npm
+        run: python3 -m unittest discover -s tests -v
   review:
     permissions:
       contents: read
