@@ -13,7 +13,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import package_site  # noqa: E402
-from package_site import build, check_app, main, pack  # noqa: E402
+from package_site import build, check_app, main, pack, public  # noqa: E402
 
 EXAMPLE = ROOT / "examples/site"
 OUTPUT = "dist/site/browser"
@@ -85,6 +85,17 @@ class InputTests(Case):
             check_app(self.app, "build")
 
 
+class BuildEnvTests(unittest.TestCase):
+    def test_only_public_names_with_plain_values(self):
+        self.assertEqual(public("{}"), {})
+        self.assertEqual(public('{"PUBLIC_SITE_URL": "https://www.example.com/a?b=\u00e9"}'), {"PUBLIC_SITE_URL": "https://www.example.com/a?b=\u00e9"})
+        for text in ("", "[]", "null", "{", '{"PATH": "x"}', '{"NODE_OPTIONS": "x"}', '{"XPUBLIC_A": "x"}', '{"PUBLIC_": "x"}', '{"PUBLIC_a": "x"}',
+                     '{"PUBLIC_A\\n": "x"}', '{"PUBLIC_A": 1}', '{"PUBLIC_A": ""}', '{"PUBLIC_A": "a\\nb"}', '{"PUBLIC_A": "a\\u0000"}',
+                     json.dumps({"PUBLIC_A": "x" * 1025}), json.dumps({f"PUBLIC_{index}": "x" for index in range(21)})):
+            with self.subTest(text[:40]), self.assertRaisesRegex(ValueError, "build variables"):
+                public(text)
+
+
 class PackTests(Case):
     def site(self, **files):
         folder = Path(tempfile.mkdtemp(dir=self.base))
@@ -154,6 +165,18 @@ class NpmTests(Case):
         self.edit("package-lock.json", lambda data: data["packages"]["node_modules/esbuild"].update(integrity="sha512-" + "A" * 86 + "=="))
         with self.assertRaisesRegex(ValueError, "npm ci"):
             build(self.app, OUTPUT)
+
+    def test_the_build_gets_the_variables_and_the_test_does_not(self):
+        show = "node -e \"require('fs').writeFileSync('dist/site/browser/env.txt', process.env.PUBLIC_SITE_URL || 'none')\""
+        self.edit("package.json", lambda data: data["scripts"].update(build="node scripts/build.mjs && " + show,
+                                                                      test="node -e \"process.exit(process.env.PUBLIC_SITE_URL ? 1 : 0)\""))
+        digests = set()
+        for index, address in enumerate(("https://sandbox.example.com", "https://www.example.com")):
+            path = self.base / f"{index}.zip"
+            main([str(self.app), str(path), "--output", OUTPUT, "--build-env", json.dumps({"PUBLIC_SITE_URL": address}), "--stage", "all" if index else "build"])
+            self.assertEqual(zipfile.ZipFile(path).read("env.txt").decode(), address)
+            digests.add(hashlib.sha256(path.read_bytes()).digest())
+        self.assertEqual(len(digests), 2)
 
     def test_the_environment_of_the_runner_stays_out(self):
         self.edit("package.json", lambda data: data["scripts"].update(test="node -e \"process.exit(process.env.GITHUB_TOKEN || process.env.ACTIONS_RUNTIME_TOKEN ? 1 : 0)\""))

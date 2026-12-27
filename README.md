@@ -17,6 +17,7 @@ It needs `package.json` with the scripts `test` and `build`, and `package-lock.j
 3. **Runs `npm run test` and `npm run build`** in two separate copies, each with its own install, so that a test cannot change the build. They get `CI=true` and no variable of the runner that has a token.
 4. **Packs the directory of `--output`** in a fixed order, without compression or dates, so that the same files give the same SHA-256.
 
+- `--build-env '{"PUBLIC_SITE_URL": "https://www.example.com"}'` gives variables to `npm run build`, for example for a sitemap and canonical addresses. The install and `npm run test` do not get them. Only names `PUBLIC_*`, at most 20, with up to 1,024 printable characters. They end up in files that anyone can read, so never put a secret there. Other values give another ZIP and another SHA-256. In `pipeline.yaml` the key is `aws.<environment>.static-site.build-env`.
 - `ng test` needs a mode without a window. Use the Vitest builder, or Chrome headless with `--watch=false`. `CHROME_BIN` of the runner is passed on.
 - File names in the output take letters, digits and `. _ ~ @ -`. Hidden files are refused, except below `.well-known/`.
 - At most 5,000 files and 250 MiB.
