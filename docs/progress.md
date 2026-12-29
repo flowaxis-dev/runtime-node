@@ -19,3 +19,7 @@ The Core reusable workflows in this repository are pinned to the commit of v2.1.
 ## 2026-12-27 · Variables of the build
 
 `package_site.py` takes `--build-env`, a JSON object with names `PUBLIC_*`, and gives it to `npm run build` only. Without it nothing changes. Unit tests and real npm against the public registry pass locally on Node.js 22: the build saw the variable, `npm run test` did not, and two values gave two digests. Not used by a real site yet.
+
+## 2026-12-29 · GitHub App in the release flow
+
+`release-flow.yml` and the review check use Core `v3.0.0`. The pull requests of the flow are opened with a token of the GitHub App in `FLOW_APP_CLIENT_ID` and `FLOW_APP_PRIVATE_KEY` instead of `FLOW_TOKEN`, so their checks start without a click. Without the App the run fails and says what is missing. The tag still uses `GITHUB_TOKEN`.
